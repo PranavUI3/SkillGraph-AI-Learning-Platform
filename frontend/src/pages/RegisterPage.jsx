@@ -1,39 +1,48 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import { BrainCircuit, Lock, Mail, User, Briefcase, Award, ArrowRight, AlertCircle } from 'lucide-react';
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import {
+  BrainCircuit,
+  Lock,
+  Mail,
+  User,
+  Briefcase,
+  Award,
+  ArrowRight,
+  AlertCircle,
+} from "lucide-react";
 
 const RegisterPage = () => {
   const { register } = useAuth();
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    password: '',
-    target_role: 'Full Stack Developer',
-    experience_level: 'Beginner'
+    name: "",
+    email: "",
+    password: "",
+    target_role: "Full Stack Developer",
+    experience_level: "Beginner",
   });
 
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const roles = [
-    'Full Stack Developer',
-    'Frontend Specialist',
-    'Backend Engineer',
-    'Data Scientist / AI Engineer',
-    'Cloud & DevOps Engineer'
+    "Full Stack Developer",
+    "Frontend Specialist",
+    "Backend Engineer",
+    "Data Scientist / AI Engineer",
+    "Cloud & DevOps Engineer",
   ];
 
-  const levels = ['Beginner', 'Intermediate', 'Advanced'];
+  const levels = ["Beginner", "Intermediate", "Advanced"];
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
+    setError("");
 
     if (formData.password.length < 6) {
-      setError('Password must be at least 6 characters long.');
+      setError("Password must be at least 6 characters long.");
       return;
     }
 
@@ -41,10 +50,13 @@ const RegisterPage = () => {
 
     try {
       await register(formData);
-      navigate('/dashboard');
+      navigate("/dashboard");
     } catch (err) {
       console.error(err);
-      setError(err.response?.data?.detail || 'Registration failed. Please verify your details.');
+      setError(
+        err.response?.data?.detail ||
+          "Registration failed. Please verify your details.",
+      );
     } finally {
       setLoading(false);
     }
@@ -56,14 +68,16 @@ const RegisterPage = () => {
         {/* Header */}
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex items-center gap-2.5 group mb-3">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-indigo-600 via-violet-600 to-purple-500 flex items-center justify-center shadow-lg shadow-indigo-500/25 group-hover:scale-105 transition-transform">
+            <div className="w-11 h-11 rounded-2xl bg-linear-to-tr from-indigo-600 via-violet-600 to-purple-500 flex items-center justify-center shadow-lg shadow-indigo-500/25 group-hover:scale-105 transition-transform">
               <BrainCircuit className="w-6 h-6 text-white" />
             </div>
             <span className="text-2xl font-bold tracking-tight text-white">
               Skill<span className="text-indigo-400">Graph</span>
             </span>
           </Link>
-          <h2 className="text-2xl font-bold text-white tracking-tight">Create your student account</h2>
+          <h2 className="text-2xl font-bold text-white tracking-tight">
+            Create your student account
+          </h2>
           <p className="text-sm text-slate-400 mt-1">
             Unlock AI-powered diagnostic roadmaps and mentoring
           </p>
@@ -89,7 +103,9 @@ const RegisterPage = () => {
                   type="text"
                   required
                   value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, name: e.target.value })
+                  }
                   placeholder="e.g. Maya Chen"
                   className="w-full pl-11 pr-4 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
                 />
@@ -106,7 +122,9 @@ const RegisterPage = () => {
                   type="email"
                   required
                   value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, email: e.target.value })
+                  }
                   placeholder="student@university.edu"
                   className="w-full pl-11 pr-4 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
                 />
@@ -123,7 +141,9 @@ const RegisterPage = () => {
                   type="password"
                   required
                   value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, password: e.target.value })
+                  }
                   placeholder="Minimum 6 characters"
                   className="w-full pl-11 pr-4 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
                 />
@@ -138,7 +158,9 @@ const RegisterPage = () => {
                 <div className="relative">
                   <select
                     value={formData.target_role}
-                    onChange={(e) => setFormData({ ...formData, target_role: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, target_role: e.target.value })
+                    }
                     className="w-full px-3 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700/80 text-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
                   >
                     {roles.map((r) => (
@@ -156,7 +178,12 @@ const RegisterPage = () => {
                 </label>
                 <select
                   value={formData.experience_level}
-                  onChange={(e) => setFormData({ ...formData, experience_level: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      experience_level: e.target.value,
+                    })
+                  }
                   className="w-full px-3 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700/80 text-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
                 >
                   {levels.map((lvl) => (
@@ -187,8 +214,11 @@ const RegisterPage = () => {
 
         {/* Footer Link */}
         <p className="text-center text-xs text-slate-400 mt-6">
-          Already have an account?{' '}
-          <Link to="/login" className="text-indigo-400 hover:text-indigo-300 font-semibold underline">
+          Already have an account?{" "}
+          <Link
+            to="/login"
+            className="text-indigo-400 hover:text-indigo-300 font-semibold underline"
+          >
             Sign In
           </Link>
         </p>

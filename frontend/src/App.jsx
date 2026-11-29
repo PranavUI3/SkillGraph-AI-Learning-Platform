@@ -1,19 +1,19 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
-import { ProtectedRoute, PublicLayout } from './layouts/AppLayout';
+import React from "react";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { AuthProvider } from "./context/AuthContext";
+import { ProtectedRoute, PublicLayout } from "./layouts/AppLayout";
 
 // Pages
-import LandingPage from './pages/LandingPage';
-import LoginPage from './pages/LoginPage';
-import RegisterPage from './pages/RegisterPage';
-import DashboardPage from './pages/DashboardPage';
-import AssessmentPage from './pages/AssessmentPage';
-import RoadmapPage from './pages/RoadmapPage';
-import TutorPage from './pages/TutorPage';
-import QuizPage from './pages/QuizPage';
-import AnalyticsPage from './pages/AnalyticsPage';
-import ProfilePage from './pages/ProfilePage';
+import LandingPage from "./pages/LandingPage";
+import LoginPage from "./pages/LoginPage";
+import RegisterPage from "./pages/RegisterPage";
+import DashboardPage from "./pages/DashboardPage";
+import AssessmentPage from "./pages/AssessmentPage";
+import RoadmapPage from "./pages/RoadmapPage";
+import TutorPage from "./pages/TutorPage";
+import QuizPage from "./pages/QuizPage";
+import AnalyticsPage from "./pages/AnalyticsPage";
+import ProfilePage from "./pages/ProfilePage";
 
 function App() {
   return (

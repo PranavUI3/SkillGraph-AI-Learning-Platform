@@ -1,23 +1,23 @@
-import React, { useState, useEffect, useRef } from 'react';
-import ReactMarkdown from 'react-markdown';
-import api from '../services/api';
-import { useAuth } from '../context/AuthContext';
-import { 
-  Sparkles, 
-  Send, 
-  Plus, 
-  Trash2, 
-  MessageSquare, 
-  Bot, 
-  User, 
-  Copy, 
-  Check, 
-  ArrowDown, 
+import React, { useState, useEffect, useRef } from "react";
+import ReactMarkdown from "react-markdown";
+import api from "../services/api";
+import { useAuth } from "../context/AuthContext";
+import {
+  Sparkles,
+  Send,
+  Plus,
+  Trash2,
+  MessageSquare,
+  Bot,
+  User,
+  Copy,
+  Check,
+  ArrowDown,
   AlertCircle,
   Menu,
   X,
-  Code2
-} from 'lucide-react';
+  Code2,
+} from "lucide-react";
 
 const SUGGESTED_PROMPTS = [
   "Explain React useEffect with an example",
@@ -25,15 +25,15 @@ const SUGGESTED_PROMPTS = [
   "Test my JavaScript knowledge",
   "Help me understand REST APIs",
   "Explain linked lists in simple terms",
-  "Create a beginner-friendly DSA learning plan"
+  "Create a beginner-friendly DSA learning plan",
 ];
 
 // Helper component for Code Block with Copy button
 const CodeBlock = ({ node, inline, className, children, ...props }) => {
   const [copied, setCopied] = useState(false);
-  const match = /language-(\w+)/.exec(className || '');
-  const language = match ? match[1] : '';
-  const codeContent = String(children).replace(/\n$/, '');
+  const match = /language-(\w+)/.exec(className || "");
+  const language = match ? match[1] : "";
+  const codeContent = String(children).replace(/\n$/, "");
 
   const handleCopy = () => {
     navigator.clipboard.writeText(codeContent);
@@ -75,7 +75,10 @@ const CodeBlock = ({ node, inline, className, children, ...props }) => {
   }
 
   return (
-    <code className="px-1.5 py-0.5 rounded bg-slate-800 text-indigo-300 font-mono text-xs" {...props}>
+    <code
+      className="px-1.5 py-0.5 rounded bg-slate-800 text-indigo-300 font-mono text-xs"
+      {...props}
+    >
       {children}
     </code>
   );
@@ -86,12 +89,14 @@ const TutorPage = () => {
   const [conversations, setConversations] = useState([]);
   const [activeConversationId, setActiveConversationId] = useState(null);
   const [messages, setMessages] = useState([]);
-  const [inputMessage, setInputMessage] = useState('');
+  const [inputMessage, setInputMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [proficiency, setProficiency] = useState(user?.experience_level || 'Beginner');
-  const [error, setError] = useState('');
+  const [proficiency, setProficiency] = useState(
+    user?.experience_level || "Beginner",
+  );
+  const [error, setError] = useState("");
 
   const messagesEndRef = useRef(null);
   const textareaRef = useRef(null);
@@ -105,13 +110,13 @@ const TutorPage = () => {
   }, [messages, loading]);
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
   const fetchConversations = async () => {
     try {
       setLoadingHistory(true);
-      const res = await api.get('/tutor/history');
+      const res = await api.get("/tutor/history");
       setConversations(res.data);
     } catch (err) {
       console.error(err);
@@ -123,7 +128,7 @@ const TutorPage = () => {
   const selectConversation = async (convId) => {
     setActiveConversationId(convId);
     setSidebarOpen(false);
-    setError('');
+    setError("");
     try {
       setLoading(true);
       const res = await api.get(`/tutor/history/${convId}`);
@@ -133,7 +138,7 @@ const TutorPage = () => {
       }
     } catch (err) {
       console.error(err);
-      setError('Could not load messages for this conversation.');
+      setError("Could not load messages for this conversation.");
     } finally {
       setLoading(false);
     }
@@ -142,7 +147,7 @@ const TutorPage = () => {
   const startNewConversation = () => {
     setActiveConversationId(null);
     setMessages([]);
-    setError('');
+    setError("");
     setSidebarOpen(false);
     if (textareaRef.current) {
       textareaRef.current.focus();
@@ -153,12 +158,14 @@ const TutorPage = () => {
     e.stopPropagation();
     try {
       await api.delete(`/tutor/history/${convId}`);
-      setConversations(prev => prev.filter(c => c.conversation_id !== convId));
+      setConversations((prev) =>
+        prev.filter((c) => c.conversation_id !== convId),
+      );
       if (activeConversationId === convId) {
         startNewConversation();
       }
     } catch (err) {
-      console.error('Failed to delete conversation:', err);
+      console.error("Failed to delete conversation:", err);
     }
   };
 
@@ -166,42 +173,45 @@ const TutorPage = () => {
     const text = (textToSend || inputMessage).trim();
     if (!text || loading) return;
 
-    setInputMessage('');
-    setError('');
+    setInputMessage("");
+    setError("");
 
     // Optimistically append user message to UI
     const tempUserMsg = {
       id: Date.now().toString(),
-      role: 'user',
+      role: "user",
       content: text,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     };
-    setMessages(prev => [...prev, tempUserMsg]);
+    setMessages((prev) => [...prev, tempUserMsg]);
     setLoading(true);
 
     try {
-      const res = await api.post('/tutor/chat', {
+      const res = await api.post("/tutor/chat", {
         conversation_id: activeConversationId,
         message: text,
-        proficiency_level: proficiency
+        proficiency_level: proficiency,
       });
 
       const { conversation_id, message: assistantMsg } = res.data;
       setActiveConversationId(conversation_id);
-      setMessages(prev => [...prev, assistantMsg]);
+      setMessages((prev) => [...prev, assistantMsg]);
 
       // Refresh conversations list to update titles & last message
       fetchConversations();
     } catch (err) {
       console.error(err);
-      setError(err.response?.data?.detail || 'SkillGraph AI Assistant failed to respond. Please try again.');
+      setError(
+        err.response?.data?.detail ||
+          "SkillGraph AI Assistant failed to respond. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
   };
 
   const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSendMessage();
     }
@@ -220,7 +230,7 @@ const TutorPage = () => {
             <Menu className="w-5 h-5" />
           </button>
 
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 to-purple-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+          <div className="w-8 h-8 rounded-xl bg-linear-to-tr from-indigo-600 to-purple-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
             <Bot className="w-4 h-4" />
           </div>
           <div>
@@ -228,13 +238,17 @@ const TutorPage = () => {
               <span>SkillGraph AI Assistant</span>
               <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
             </h2>
-            <p className="text-[10px] text-slate-400">Powered by Groq High-Speed LLM Inference</p>
+            <p className="text-[10px] text-slate-400">
+              Powered by Groq High-Speed LLM Inference
+            </p>
           </div>
         </div>
 
         {/* Proficiency calibrated dropdown */}
         <div className="flex items-center gap-2">
-          <span className="hidden sm:inline text-xs text-slate-400">Calibrated for:</span>
+          <span className="hidden sm:inline text-xs text-slate-400">
+            Calibrated for:
+          </span>
           <select
             value={proficiency}
             onChange={(e) => setProficiency(e.target.value)}
@@ -250,10 +264,12 @@ const TutorPage = () => {
       {/* Main Area: Sidebar + Messages Area */}
       <div className="flex-1 flex overflow-hidden relative">
         {/* Chat History Left Sidebar */}
-        <div className={`
+        <div
+          className={`
           absolute md:relative z-30 inset-y-0 left-0 w-64 bg-[#0a0f1d] border-r border-slate-800 flex flex-col transition-transform duration-200
-          ${sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
-        `}>
+          ${sidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
+        `}
+        >
           {/* New Chat Button */}
           <div className="p-3 border-b border-slate-800">
             <button
@@ -268,7 +284,9 @@ const TutorPage = () => {
           {/* Conversations List */}
           <div className="flex-1 overflow-y-auto p-2 space-y-1">
             {loadingHistory ? (
-              <div className="p-4 text-center text-xs text-slate-500">Loading history...</div>
+              <div className="p-4 text-center text-xs text-slate-500">
+                Loading history...
+              </div>
             ) : conversations.length > 0 ? (
               conversations.map((conv) => {
                 const isActive = conv.conversation_id === activeConversationId;
@@ -278,18 +296,22 @@ const TutorPage = () => {
                     onClick={() => selectConversation(conv.conversation_id)}
                     className={`group w-full text-left p-2.5 rounded-xl text-xs transition-all flex items-center justify-between cursor-pointer ${
                       isActive
-                        ? 'bg-slate-800/90 text-white font-medium border border-slate-700'
-                        : 'text-slate-400 hover:bg-slate-800/50 hover:text-slate-200'
+                        ? "bg-slate-800/90 text-white font-medium border border-slate-700"
+                        : "text-slate-400 hover:bg-slate-800/50 hover:text-slate-200"
                     }`}
                   >
                     <div className="flex items-center gap-2 min-w-0 pr-2">
                       <MessageSquare className="w-3.5 h-3.5 shrink-0 text-slate-500 group-hover:text-indigo-400" />
-                      <span className="truncate">{conv.title || 'Conversation'}</span>
+                      <span className="truncate">
+                        {conv.title || "Conversation"}
+                      </span>
                     </div>
 
                     <button
                       type="button"
-                      onClick={(e) => deleteConversation(conv.conversation_id, e)}
+                      onClick={(e) =>
+                        deleteConversation(conv.conversation_id, e)
+                      }
                       className="opacity-0 group-hover:opacity-100 p-1 hover:text-rose-400 text-slate-500 transition-opacity"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -322,9 +344,12 @@ const TutorPage = () => {
                 <div className="w-14 h-14 rounded-2xl bg-indigo-600/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-indigo-500/10">
                   <Sparkles className="w-7 h-7" />
                 </div>
-                <h3 className="text-xl font-bold text-white">How can I help you learn today?</h3>
+                <h3 className="text-xl font-bold text-white">
+                  How can I help you learn today?
+                </h3>
                 <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-                  Ask any programming question, request step-by-step code breakdowns, or explore interview questions.
+                  Ask any programming question, request step-by-step code
+                  breakdowns, or explore interview questions.
                 </p>
 
                 {/* Suggested Prompt Cards */}
@@ -344,29 +369,41 @@ const TutorPage = () => {
             ) : (
               /* Messages stream */
               messages.map((msg, idx) => {
-                const isUser = msg.role === 'user';
+                const isUser = msg.role === "user";
                 return (
                   <div
                     key={msg.id || idx}
                     className={`flex items-start gap-3 max-w-3xl ${
-                      isUser ? 'ml-auto flex-row-reverse' : 'mr-auto'
+                      isUser ? "ml-auto flex-row-reverse" : "mr-auto"
                     }`}
                   >
                     {/* Avatar */}
-                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-xs font-bold ${
-                      isUser 
-                        ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25' 
-                        : 'bg-purple-600/20 border border-purple-500/30 text-purple-300'
-                    }`}>
-                      {isUser ? (user?.name ? user.name[0] : 'U') : <Bot className="w-4 h-4" />}
+                    <div
+                      className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-xs font-bold ${
+                        isUser
+                          ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/25"
+                          : "bg-purple-600/20 border border-purple-500/30 text-purple-300"
+                      }`}
+                    >
+                      {isUser ? (
+                        user?.name ? (
+                          user.name[0]
+                        ) : (
+                          "U"
+                        )
+                      ) : (
+                        <Bot className="w-4 h-4" />
+                      )}
                     </div>
 
                     {/* Message Bubble */}
-                    <div className={`rounded-2xl px-4 py-3 text-sm leading-relaxed max-w-[85%] sm:max-w-[78%] ${
-                      isUser
-                        ? 'bg-indigo-600 text-white rounded-tr-none shadow-md shadow-indigo-600/20'
-                        : 'bg-slate-900/90 border border-slate-800 text-slate-200 rounded-tl-none shadow-sm'
-                    }`}>
+                    <div
+                      className={`rounded-2xl px-4 py-3 text-sm leading-relaxed max-w-[85%] sm:max-w-[78%] ${
+                        isUser
+                          ? "bg-indigo-600 text-white rounded-tr-none shadow-md shadow-indigo-600/20"
+                          : "bg-slate-900/90 border border-slate-800 text-slate-200 rounded-tl-none shadow-sm"
+                      }`}
+                    >
                       {isUser ? (
                         <p className="whitespace-pre-wrap">{msg.content}</p>
                       ) : (
@@ -390,11 +427,22 @@ const TutorPage = () => {
                 </div>
                 <div className="rounded-2xl rounded-tl-none px-4 py-3 bg-slate-900/90 border border-slate-800 text-slate-400 text-xs flex items-center gap-2">
                   <div className="flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-bounce" style={{ animationDelay: '0ms' }} />
-                    <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-bounce" style={{ animationDelay: '150ms' }} />
-                    <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-bounce" style={{ animationDelay: '300ms' }} />
+                    <span
+                      className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-bounce"
+                      style={{ animationDelay: "0ms" }}
+                    />
+                    <span
+                      className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-bounce"
+                      style={{ animationDelay: "150ms" }}
+                    />
+                    <span
+                      className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-bounce"
+                      style={{ animationDelay: "300ms" }}
+                    />
                   </div>
-                  <span>SkillGraph AI Assistant is formulating response...</span>
+                  <span>
+                    SkillGraph AI Assistant is formulating response...
+                  </span>
                 </div>
               </div>
             )}
@@ -419,7 +467,7 @@ const TutorPage = () => {
                 onChange={(e) => setInputMessage(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="Ask technical question, paste code to debug, or request an explanation... (Press Enter to send)"
-                className="flex-1 bg-transparent border-0 text-white placeholder-slate-500 text-xs sm:text-sm resize-none focus:outline-none p-2 max-h-32 min-h-[38px]"
+                className="flex-1 bg-transparent border-0 text-white placeholder-slate-500 text-xs sm:text-sm resize-none focus:outline-none p-2 max-h-32 min-h-10"
               />
 
               <button
@@ -432,7 +480,8 @@ const TutorPage = () => {
               </button>
             </div>
             <p className="text-[10px] text-slate-500 text-center mt-2">
-              Shift + Enter for new line • Explanations calibrated for {proficiency} level
+              Shift + Enter for new line • Explanations calibrated for{" "}
+              {proficiency} level
             </p>
           </div>
         </div>

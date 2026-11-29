@@ -1,46 +1,46 @@
-import React, { useState } from 'react';
-import { useAuth } from '../context/AuthContext';
-import { 
-  UserCircle2, 
-  Mail, 
-  Briefcase, 
-  Award, 
-  Clock, 
-  Save, 
-  Check, 
+import React, { useState } from "react";
+import { useAuth } from "../context/AuthContext";
+import {
+  UserCircle2,
+  Mail,
+  Briefcase,
+  Award,
+  Clock,
+  Save,
+  Check,
   AlertCircle,
-  FileText
-} from 'lucide-react';
+  FileText,
+} from "lucide-react";
 
 const ProfilePage = () => {
   const { user, updateProfile } = useAuth();
 
   const [formData, setFormData] = useState({
-    name: user?.name || '',
-    target_role: user?.target_role || 'Full Stack Developer',
-    experience_level: user?.experience_level || 'Beginner',
+    name: user?.name || "",
+    target_role: user?.target_role || "Full Stack Developer",
+    experience_level: user?.experience_level || "Beginner",
     weekly_study_hours: user?.weekly_study_hours || 10,
-    bio: user?.bio || ''
+    bio: user?.bio || "",
   });
 
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
   const roles = [
-    'Full Stack Developer',
-    'Frontend Specialist',
-    'Backend Engineer',
-    'Data Scientist / AI Engineer',
-    'Cloud & DevOps Engineer'
+    "Full Stack Developer",
+    "Frontend Specialist",
+    "Backend Engineer",
+    "Data Scientist / AI Engineer",
+    "Cloud & DevOps Engineer",
   ];
 
-  const levels = ['Beginner', 'Intermediate', 'Advanced'];
+  const levels = ["Beginner", "Intermediate", "Advanced"];
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
-    setError('');
+    setError("");
     setSuccess(false);
 
     try {
@@ -49,13 +49,13 @@ const ProfilePage = () => {
         target_role: formData.target_role,
         experience_level: formData.experience_level,
         weekly_study_hours: Number(formData.weekly_study_hours),
-        bio: formData.bio
+        bio: formData.bio,
       });
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
     } catch (err) {
       console.error(err);
-      setError(err.response?.data?.detail || 'Failed to update profile.');
+      setError(err.response?.data?.detail || "Failed to update profile.");
     } finally {
       setSaving(false);
     }
@@ -70,7 +70,8 @@ const ProfilePage = () => {
           <span>Student Profile Management</span>
         </h1>
         <p className="text-sm text-slate-400 mt-1">
-          Customize your career target and study preferences. SkillGraph adapts learning roadmaps to your goals.
+          Customize your career target and study preferences. SkillGraph adapts
+          learning roadmaps to your goals.
         </p>
       </div>
 
@@ -91,8 +92,8 @@ const ProfilePage = () => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Left: Avatar Card */}
         <div className="md:col-span-1 p-6 rounded-2xl bg-slate-900/80 border border-slate-800 text-center space-y-4">
-          <div className="w-20 h-20 rounded-2xl bg-gradient-to-tr from-indigo-600 via-violet-600 to-purple-500 text-white font-extrabold text-2xl flex items-center justify-center mx-auto shadow-xl shadow-indigo-500/20">
-            {user?.name ? user.name[0].toUpperCase() : 'S'}
+          <div className="w-20 h-20 rounded-2xl bg-linear-to-tr from-indigo-600 via-violet-600 to-purple-500 text-white font-extrabold text-2xl flex items-center justify-center mx-auto shadow-xl shadow-indigo-500/20">
+            {user?.name ? user.name[0].toUpperCase() : "S"}
           </div>
 
           <div>
@@ -103,15 +104,21 @@ const ProfilePage = () => {
           <div className="pt-4 border-t border-slate-800 text-left space-y-2 text-xs">
             <div className="flex justify-between py-1 border-b border-slate-800/60">
               <span className="text-slate-400">Target Role:</span>
-              <span className="text-slate-200 font-medium truncate max-w-[130px]">{user?.target_role}</span>
+              <span className="text-slate-200 font-medium truncate max-w-32.5">
+                {user?.target_role}
+              </span>
             </div>
             <div className="flex justify-between py-1 border-b border-slate-800/60">
               <span className="text-slate-400">Proficiency:</span>
-              <span className="text-indigo-400 font-semibold">{user?.experience_level}</span>
+              <span className="text-indigo-400 font-semibold">
+                {user?.experience_level}
+              </span>
             </div>
             <div className="flex justify-between py-1">
               <span className="text-slate-400">Weekly Goal:</span>
-              <span className="text-slate-200 font-medium">{user?.weekly_study_hours || 10} hrs/wk</span>
+              <span className="text-slate-200 font-medium">
+                {user?.weekly_study_hours || 10} hrs/wk
+              </span>
             </div>
           </div>
         </div>
@@ -127,7 +134,9 @@ const ProfilePage = () => {
                 type="text"
                 required
                 value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, name: e.target.value })
+                }
                 className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
@@ -139,7 +148,7 @@ const ProfilePage = () => {
               <input
                 type="email"
                 disabled
-                value={user?.email || ''}
+                value={user?.email || ""}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800/40 border border-slate-700/60 text-slate-400 text-sm cursor-not-allowed"
               />
             </div>
@@ -151,11 +160,15 @@ const ProfilePage = () => {
                 </label>
                 <select
                   value={formData.target_role}
-                  onChange={(e) => setFormData({ ...formData, target_role: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, target_role: e.target.value })
+                  }
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 >
                   {roles.map((r) => (
-                    <option key={r} value={r}>{r}</option>
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -166,11 +179,18 @@ const ProfilePage = () => {
                 </label>
                 <select
                   value={formData.experience_level}
-                  onChange={(e) => setFormData({ ...formData, experience_level: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      experience_level: e.target.value,
+                    })
+                  }
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 >
                   {levels.map((l) => (
-                    <option key={l} value={l}>{l}</option>
+                    <option key={l} value={l}>
+                      {l}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -185,7 +205,12 @@ const ProfilePage = () => {
                 min="1"
                 max="80"
                 value={formData.weekly_study_hours}
-                onChange={(e) => setFormData({ ...formData, weekly_study_hours: e.target.value })}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    weekly_study_hours: e.target.value,
+                  })
+                }
                 className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
@@ -197,7 +222,9 @@ const ProfilePage = () => {
               <textarea
                 rows={3}
                 value={formData.bio}
-                onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, bio: e.target.value })
+                }
                 placeholder="Share your background, current university degree, or upcoming internship targets..."
                 className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />

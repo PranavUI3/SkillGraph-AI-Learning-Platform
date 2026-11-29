@@ -1,19 +1,19 @@
-import React, { useState, useEffect } from 'react';
-import api from '../services/api';
-import { 
-  BarChart3, 
-  TrendingUp, 
-  CheckCircle2, 
-  Award, 
-  Target, 
-  AlertTriangle, 
-  BookOpen, 
-  Clock, 
+import React, { useState, useEffect } from "react";
+import api from "../services/api";
+import {
+  BarChart3,
+  TrendingUp,
+  CheckCircle2,
+  Award,
+  Target,
+  AlertTriangle,
+  BookOpen,
+  Clock,
   Layers,
   ArrowRight,
-  ShieldCheck
-} from 'lucide-react';
-import { Link } from 'react-router-dom';
+  ShieldCheck,
+} from "lucide-react";
+import { Link } from "react-router-dom";
 
 const AnalyticsPage = () => {
   const [statsData, setStatsData] = useState(null);
@@ -29,16 +29,16 @@ const AnalyticsPage = () => {
     try {
       setLoading(true);
       const [statsRes, skillsRes, quizRes] = await Promise.all([
-        api.get('/dashboard/stats'),
-        api.get('/skills'),
-        api.get('/quiz/history')
+        api.get("/dashboard/stats"),
+        api.get("/skills"),
+        api.get("/quiz/history"),
       ]);
 
       setStatsData(statsRes.data);
       setSkills(skillsRes.data);
       setQuizHistory(quizRes.data);
     } catch (err) {
-      console.error('Failed to fetch analytics:', err);
+      console.error("Failed to fetch analytics:", err);
     } finally {
       setLoading(false);
     }
@@ -55,13 +55,17 @@ const AnalyticsPage = () => {
 
   const stats = statsData?.stats || {};
   const currentRoadmap = statsData?.current_roadmap;
-  const insights = statsData?.skill_insights || { weak_areas: [], strong_areas: [] };
+  const insights = statsData?.skill_insights || {
+    weak_areas: [],
+    strong_areas: [],
+  };
   const recommendation = statsData?.recommendation;
 
-  const passedQuizzesCount = quizHistory.filter(q => q.passed).length;
-  const quizPassRate = quizHistory.length > 0 
-    ? Math.round((passedQuizzesCount / quizHistory.length) * 100) 
-    : 0;
+  const passedQuizzesCount = quizHistory.filter((q) => q.passed).length;
+  const quizPassRate =
+    quizHistory.length > 0
+      ? Math.round((passedQuizzesCount / quizHistory.length) * 100)
+      : 0;
 
   return (
     <div className="space-y-8 max-w-5xl mx-auto">
@@ -72,16 +76,21 @@ const AnalyticsPage = () => {
           <span>Learning Analytics & Progress</span>
         </h1>
         <p className="text-sm text-slate-400 mt-1">
-          Real-time metrics tracking your technical mastery, quiz accuracy, and curriculum completion.
+          Real-time metrics tracking your technical mastery, quiz accuracy, and
+          curriculum completion.
         </p>
       </div>
 
       {/* Top 4 KPI Metrics */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800">
-          <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Curriculum Progress</span>
+          <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+            Curriculum Progress
+          </span>
           <div className="flex items-baseline gap-2 mt-2">
-            <span className="text-3xl font-extrabold text-white">{stats.roadmap_progress || 0}%</span>
+            <span className="text-3xl font-extrabold text-white">
+              {stats.roadmap_progress || 0}%
+            </span>
           </div>
           <div className="w-full bg-slate-800 h-1.5 rounded-full mt-3 overflow-hidden">
             <div
@@ -92,28 +101,48 @@ const AnalyticsPage = () => {
         </div>
 
         <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800">
-          <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Completed Topics</span>
+          <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+            Completed Topics
+          </span>
           <div className="flex items-baseline gap-2 mt-2">
-            <span className="text-3xl font-extrabold text-emerald-400">{stats.completed_topics || 0}</span>
-            <span className="text-xs text-slate-400">/ {stats.total_topics || 0}</span>
+            <span className="text-3xl font-extrabold text-emerald-400">
+              {stats.completed_topics || 0}
+            </span>
+            <span className="text-xs text-slate-400">
+              / {stats.total_topics || 0}
+            </span>
           </div>
-          <p className="text-[11px] text-slate-400 mt-2">Tracked in active roadmap</p>
+          <p className="text-[11px] text-slate-400 mt-2">
+            Tracked in active roadmap
+          </p>
         </div>
 
         <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800">
-          <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Avg Quiz Score</span>
+          <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+            Avg Quiz Score
+          </span>
           <div className="flex items-baseline gap-2 mt-2">
-            <span className="text-3xl font-extrabold text-amber-400">{stats.average_quiz_score || 0}%</span>
+            <span className="text-3xl font-extrabold text-amber-400">
+              {stats.average_quiz_score || 0}%
+            </span>
           </div>
-          <p className="text-[11px] text-slate-400 mt-2">{quizHistory.length} assessments completed</p>
+          <p className="text-[11px] text-slate-400 mt-2">
+            {quizHistory.length} assessments completed
+          </p>
         </div>
 
         <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800">
-          <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Quiz Pass Rate</span>
+          <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+            Quiz Pass Rate
+          </span>
           <div className="flex items-baseline gap-2 mt-2">
-            <span className="text-3xl font-extrabold text-purple-400">{quizPassRate}%</span>
+            <span className="text-3xl font-extrabold text-purple-400">
+              {quizPassRate}%
+            </span>
           </div>
-          <p className="text-[11px] text-slate-400 mt-2">{passedQuizzesCount} tests passed (≥70%)</p>
+          <p className="text-[11px] text-slate-400 mt-2">
+            {passedQuizzesCount} tests passed (≥70%)
+          </p>
         </div>
       </div>
 
@@ -129,14 +158,18 @@ const AnalyticsPage = () => {
           {insights.weak_areas && insights.weak_areas.length > 0 ? (
             <div className="space-y-2.5">
               {insights.weak_areas.map((weak, idx) => (
-                <div key={idx} className="p-3.5 rounded-xl bg-rose-950/20 border border-rose-500/20 text-xs flex items-start gap-3">
+                <div
+                  key={idx}
+                  className="p-3.5 rounded-xl bg-rose-950/20 border border-rose-500/20 text-xs flex items-start gap-3"
+                >
                   <span className="w-5 h-5 rounded-full bg-rose-500/20 text-rose-400 font-bold flex items-center justify-center shrink-0">
                     !
                   </span>
                   <div>
                     <h5 className="font-semibold text-rose-300">{weak}</h5>
                     <p className="text-[11px] text-slate-400 mt-0.5">
-                      Identified during skill diagnosis. Review foundational concepts or request a walkthrough from AI Tutor.
+                      Identified during skill diagnosis. Review foundational
+                      concepts or request a walkthrough from AI Tutor.
                     </p>
                   </div>
                 </div>
@@ -144,7 +177,8 @@ const AnalyticsPage = () => {
             </div>
           ) : (
             <p className="text-xs text-slate-400 py-4">
-              No critical weak areas identified yet. Take a diagnostic assessment in the Skill Assessment section!
+              No critical weak areas identified yet. Take a diagnostic
+              assessment in the Skill Assessment section!
             </p>
           )}
 
@@ -169,12 +203,16 @@ const AnalyticsPage = () => {
           {insights.strong_areas && insights.strong_areas.length > 0 ? (
             <div className="space-y-2.5">
               {insights.strong_areas.map((strong, idx) => (
-                <div key={idx} className="p-3.5 rounded-xl bg-emerald-950/20 border border-emerald-500/20 text-xs flex items-start gap-3">
+                <div
+                  key={idx}
+                  className="p-3.5 rounded-xl bg-emerald-950/20 border border-emerald-500/20 text-xs flex items-start gap-3"
+                >
                   <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
                   <div>
                     <h5 className="font-semibold text-emerald-300">{strong}</h5>
                     <p className="text-[11px] text-slate-400 mt-0.5">
-                      Verified through high scoring in relevant quiz and assessment questions.
+                      Verified through high scoring in relevant quiz and
+                      assessment questions.
                     </p>
                   </div>
                 </div>
@@ -182,7 +220,8 @@ const AnalyticsPage = () => {
             </div>
           ) : (
             <p className="text-xs text-slate-400 py-4">
-              Take an assessment to confirm and highlight your verified strengths.
+              Take an assessment to confirm and highlight your verified
+              strengths.
             </p>
           )}
         </div>
@@ -193,7 +232,7 @@ const AnalyticsPage = () => {
         <h3 className="text-sm font-bold text-white mb-4 flex items-center justify-between">
           <span>Tracked Technical Skills ({skills.length})</span>
           <span className="text-xs font-normal text-slate-400">
-            {skills.filter(s => s.verified).length} verified via assessment
+            {skills.filter((s) => s.verified).length} verified via assessment
           </span>
         </h3>
 
@@ -205,13 +244,17 @@ const AnalyticsPage = () => {
                 className="p-3.5 rounded-xl bg-slate-800/40 border border-slate-700/60 flex items-center justify-between"
               >
                 <div>
-                  <h5 className="text-xs font-semibold text-white">{skill.name}</h5>
-                  <span className="text-[10px] text-slate-400">{skill.category}</span>
+                  <h5 className="text-xs font-semibold text-white">
+                    {skill.name}
+                  </h5>
+                  <span className="text-[10px] text-slate-400">
+                    {skill.category}
+                  </span>
                 </div>
                 <div>
                   {skill.verified ? (
                     <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                      Verified {skill.score ? `${skill.score}%` : ''}
+                      Verified {skill.score ? `${skill.score}%` : ""}
                     </span>
                   ) : (
                     <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-700/50 text-slate-400">
@@ -224,20 +267,25 @@ const AnalyticsPage = () => {
           </div>
         ) : (
           <div className="text-center py-6 text-xs text-slate-400">
-            No skills logged yet. Skills will automatically appear as you run assessments.
+            No skills logged yet. Skills will automatically appear as you run
+            assessments.
           </div>
         )}
       </div>
 
       {/* Suggested Next Topics Banner */}
       {recommendation && (
-        <div className="p-6 rounded-2xl bg-gradient-to-r from-indigo-950/60 to-purple-950/40 border border-indigo-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="p-6 rounded-2xl bg-linear-to-r from-indigo-950/60 to-purple-950/40 border border-indigo-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-indigo-400">
               Recommended Next Step
             </span>
-            <h4 className="text-base font-bold text-white mt-1">{recommendation.topic}</h4>
-            <p className="text-xs text-slate-300 mt-1">{recommendation.reason}</p>
+            <h4 className="text-base font-bold text-white mt-1">
+              {recommendation.topic}
+            </h4>
+            <p className="text-xs text-slate-300 mt-1">
+              {recommendation.reason}
+            </p>
           </div>
 
           <Link

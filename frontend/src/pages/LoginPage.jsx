@@ -1,55 +1,67 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import api from '../services/api';
-import { BrainCircuit, Lock, Mail, ArrowRight, AlertCircle, Sparkles } from 'lucide-react';
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import api from "../services/api";
+import {
+  BrainCircuit,
+  Lock,
+  Mail,
+  ArrowRight,
+  AlertCircle,
+  Sparkles,
+} from "lucide-react";
 
 const LoginPage = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
+    setError("");
     setLoading(true);
 
     try {
       await login(email, password);
-      navigate('/dashboard');
+      navigate("/dashboard");
     } catch (err) {
       console.error(err);
-      setError(err.response?.data?.detail || 'Invalid email or password. Please try again.');
+      setError(
+        err.response?.data?.detail ||
+          "Invalid email or password. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
   };
 
   const handleDemoLogin = async () => {
-    setError('');
+    setError("");
     setLoading(true);
     // Use demo student credentials or register if doesn't exist yet
     try {
-      await login('alex.student@skillgraph.edu', 'password123');
-      navigate('/dashboard');
+      await login("alex.student@skillgraph.edu", "password123");
+      navigate("/dashboard");
     } catch (err) {
       // If demo user doesn't exist, try to register it transparently
       try {
-        await api.post('/auth/register', {
-          name: 'Alex Rivera',
-          email: 'alex.student@skillgraph.edu',
-          password: 'password123',
-          target_role: 'Full Stack Engineer',
-          experience_level: 'Intermediate'
+        await api.post("/auth/register", {
+          name: "Alex Rivera",
+          email: "alex.student@skillgraph.edu",
+          password: "password123",
+          target_role: "Full Stack Engineer",
+          experience_level: "Intermediate",
         });
-        await login('alex.student@skillgraph.edu', 'password123');
-        navigate('/dashboard');
+        await login("alex.student@skillgraph.edu", "password123");
+        navigate("/dashboard");
       } catch (regErr) {
-        setError('Could not auto-login demo student. Please register a new student account.');
+        setError(
+          "Could not auto-login demo student. Please register a new student account.",
+        );
       }
     } finally {
       setLoading(false);
@@ -62,14 +74,16 @@ const LoginPage = () => {
         {/* Logo / Header */}
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex items-center gap-2.5 group mb-3">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-indigo-600 via-violet-600 to-purple-500 flex items-center justify-center shadow-lg shadow-indigo-500/25 group-hover:scale-105 transition-transform">
+            <div className="w-11 h-11 rounded-2xl bg-linear-to-tr from-indigo-600 via-violet-600 to-purple-500 flex items-center justify-center shadow-lg shadow-indigo-500/25 group-hover:scale-105 transition-transform">
               <BrainCircuit className="w-6 h-6 text-white" />
             </div>
             <span className="text-2xl font-bold tracking-tight text-white">
               Skill<span className="text-indigo-400">Graph</span>
             </span>
           </Link>
-          <h2 className="text-2xl font-bold text-white tracking-tight">Welcome back</h2>
+          <h2 className="text-2xl font-bold text-white tracking-tight">
+            Welcome back
+          </h2>
           <p className="text-sm text-slate-400 mt-1">
             Sign in to continue your personalized learning roadmap
           </p>
@@ -151,8 +165,11 @@ const LoginPage = () => {
 
         {/* Footer Link */}
         <p className="text-center text-xs text-slate-400 mt-6">
-          Don't have an account yet?{' '}
-          <Link to="/register" className="text-indigo-400 hover:text-indigo-300 font-semibold underline">
+          Don't have an account yet?{" "}
+          <Link
+            to="/register"
+            className="text-indigo-400 hover:text-indigo-300 font-semibold underline"
+          >
             Register here
           </Link>
         </p>

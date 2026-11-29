@@ -1,8 +1,8 @@
-import React from 'react';
-import { Navigate, Outlet } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import Navbar from '../components/Navbar';
-import Sidebar from '../components/Sidebar';
+import React from "react";
+import { Navigate, Outlet } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import Navbar from "../components/Navbar";
+import Sidebar from "../components/Sidebar";
 
 export const ProtectedRoute = () => {
   const { user, loading } = useAuth();
@@ -12,7 +12,9 @@ export const ProtectedRoute = () => {
       <div className="min-h-screen bg-[#0a0f1d] flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <div className="w-10 h-10 border-4 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin" />
-          <p className="text-slate-400 text-sm font-medium">Loading SkillGraph...</p>
+          <p className="text-slate-400 text-sm font-medium">
+            Loading SkillGraph...
+          </p>
         </div>
       </div>
     );
