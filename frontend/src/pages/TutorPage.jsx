@@ -1,22 +1,19 @@
 import React, { useState, useEffect, useRef } from "react";
 import ReactMarkdown from "react-markdown";
-import api from "../services/api";
+import api, { streamTutorChat } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import {
   Sparkles,
   Send,
+  Square,
   Plus,
   Trash2,
   MessageSquare,
   Bot,
-  User,
   Copy,
   Check,
-  ArrowDown,
   AlertCircle,
   Menu,
-  X,
-  Code2,
 } from "lucide-react";
 
 const SUGGESTED_PROMPTS = [
@@ -91,6 +88,8 @@ const TutorPage = () => {
   const [messages, setMessages] = useState([]);
   const [inputMessage, setInputMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [streamingMsgId, setStreamingMsgId] = useState(null);
+  const [hasStreamText, setHasStreamText] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [proficiency, setProficiency] = useState(
@@ -99,18 +98,63 @@ const TutorPage = () => {
   const [error, setError] = useState("");
 
   const messagesEndRef = useRef(null);
+  const messagesContainerRef = useRef(null);
   const textareaRef = useRef(null);
+  const abortControllerRef = useRef(null);
+  const streamTimerRef = useRef(null);
+  const pendingTextRef = useRef("");
+  const streamFinishedRef = useRef(false);
+  const isNearBottomRef = useRef(true);
 
   useEffect(() => {
     fetchConversations();
+    return () => {
+      abortControllerRef.current?.abort();
+      if (streamTimerRef.current) {
+        clearInterval(streamTimerRef.current);
+      }
+    };
   }, []);
 
   useEffect(() => {
-    scrollToBottom();
-  }, [messages, loading]);
+    if (streamingMsgId) {
+      if (isNearBottomRef.current && messagesContainerRef.current) {
+        messagesContainerRef.current.scrollTop =
+          messagesContainerRef.current.scrollHeight;
+      }
+    } else {
+      scrollToBottom();
+    }
+  }, [messages, loading, streamingMsgId]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const handleMessagesScroll = () => {
+    const el = messagesContainerRef.current;
+    if (!el) return;
+    isNearBottomRef.current =
+      el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+  };
+
+  const cleanupStreamState = () => {
+    if (streamTimerRef.current) {
+      clearInterval(streamTimerRef.current);
+      streamTimerRef.current = null;
+    }
+    pendingTextRef.current = "";
+    streamFinishedRef.current = false;
+    abortControllerRef.current = null;
+    setStreamingMsgId(null);
+    setHasStreamText(false);
+    setLoading(false);
+  };
+
+  const handleStopStreaming = () => {
+    abortControllerRef.current?.abort();
+    cleanupStreamState();
+    fetchConversations();
   };
 
   const fetchConversations = async () => {
@@ -126,6 +170,8 @@ const TutorPage = () => {
   };
 
   const selectConversation = async (convId) => {
+    abortControllerRef.current?.abort();
+    cleanupStreamState();
     setActiveConversationId(convId);
     setSidebarOpen(false);
     setError("");
@@ -145,6 +191,8 @@ const TutorPage = () => {
   };
 
   const startNewConversation = () => {
+    abortControllerRef.current?.abort();
+    cleanupStreamState();
     setActiveConversationId(null);
     setMessages([]);
     setError("");
@@ -169,44 +217,149 @@ const TutorPage = () => {
     }
   };
 
+  const startWordStreamDrain = (assistantLocalId) => {
+    if (streamTimerRef.current) return;
+
+    streamTimerRef.current = setInterval(() => {
+      let pending = pendingTextRef.current;
+
+      if (!pending) {
+        if (streamFinishedRef.current) {
+          cleanupStreamState();
+          fetchConversations();
+        }
+        return;
+      }
+
+      // Pace word-by-word normally; accelerate slightly only if a huge backlog builds up
+      const wordsPerTick =
+        pending.length > 900 ? 4 : pending.length > 350 ? 2 : 1;
+      let chunkToAppend = "";
+
+      for (let i = 0; i < wordsPerTick && pending.length > 0; i++) {
+        // Wait for word boundary while stream is still active unless token is very long
+        if (
+          !streamFinishedRef.current &&
+          !/\s/.test(pending) &&
+          pending.length < 30
+        ) {
+          break;
+        }
+
+        const match = pending.match(/^(\s*\S+\s*|\s+)/);
+        if (match) {
+          chunkToAppend += match[0];
+          pending = pending.slice(match[0].length);
+        } else {
+          chunkToAppend += pending.slice(0, 12);
+          pending = pending.slice(12);
+        }
+      }
+
+      if (!chunkToAppend) return;
+
+      pendingTextRef.current = pending;
+      setHasStreamText(true);
+
+      setMessages((prev) => {
+        const exists = prev.some((m) => m.id === assistantLocalId);
+        if (!exists) {
+          return [
+            ...prev,
+            {
+              id: assistantLocalId,
+              role: "assistant",
+              content: chunkToAppend,
+              timestamp: new Date().toISOString(),
+            },
+          ];
+        }
+        return prev.map((m) =>
+          m.id === assistantLocalId
+            ? { ...m, content: m.content + chunkToAppend }
+            : m,
+        );
+      });
+
+      if (!pending && streamFinishedRef.current) {
+        cleanupStreamState();
+        fetchConversations();
+      }
+    }, 24);
+  };
+
   const handleSendMessage = async (textToSend = null) => {
     const text = (textToSend || inputMessage).trim();
-    if (!text || loading) return;
+    if (!text || loading || streamingMsgId) return;
 
     setInputMessage("");
     setError("");
+    isNearBottomRef.current = true;
 
     // Optimistically append user message to UI
     const tempUserMsg = {
-      id: Date.now().toString(),
+      id: `user-${Date.now()}`,
       role: "user",
       content: text,
       timestamp: new Date().toISOString(),
     };
+    const assistantLocalId = `assistant-${Date.now()}`;
+
     setMessages((prev) => [...prev, tempUserMsg]);
     setLoading(true);
+    setStreamingMsgId(assistantLocalId);
+    setHasStreamText(false);
+    pendingTextRef.current = "";
+    streamFinishedRef.current = false;
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
 
     try {
-      const res = await api.post("/tutor/chat", {
-        conversation_id: activeConversationId,
-        message: text,
-        proficiency_level: proficiency,
-      });
+      await streamTutorChat(
+        {
+          conversation_id: activeConversationId,
+          message: text,
+          proficiency_level: proficiency,
+        },
+        {
+          signal: controller.signal,
+          onMeta: (meta) => {
+            if (meta?.conversation_id) {
+              setActiveConversationId(meta.conversation_id);
+            }
+          },
+          onToken: (token) => {
+            if (!token) return;
+            pendingTextRef.current += token;
+            startWordStreamDrain(assistantLocalId);
+          },
+          onDone: (doneEvent) => {
+            if (doneEvent?.conversation_id) {
+              setActiveConversationId(doneEvent.conversation_id);
+            }
+            streamFinishedRef.current = true;
+            startWordStreamDrain(assistantLocalId);
+          },
+        },
+      );
 
-      const { conversation_id, message: assistantMsg } = res.data;
-      setActiveConversationId(conversation_id);
-      setMessages((prev) => [...prev, assistantMsg]);
-
-      // Refresh conversations list to update titles & last message
-      fetchConversations();
+      // Ensure drain finishes if stream closed cleanly without explicit done event
+      streamFinishedRef.current = true;
+      if (!pendingTextRef.current && !streamTimerRef.current) {
+        cleanupStreamState();
+        fetchConversations();
+      }
     } catch (err) {
+      if (err?.name === "AbortError") {
+        return;
+      }
       console.error(err);
+      cleanupStreamState();
       setError(
-        err.response?.data?.detail ||
+        err?.message ||
           "SkillGraph AI Assistant failed to respond. Please try again.",
       );
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -337,7 +490,11 @@ const TutorPage = () => {
 
         {/* Conversation Stream Area */}
         <div className="flex-1 flex flex-col bg-[#070b15] overflow-hidden">
-          <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
+          <div
+            ref={messagesContainerRef}
+            onScroll={handleMessagesScroll}
+            className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5"
+          >
             {messages.length === 0 ? (
               /* Welcome Prompt Screen */
               <div className="max-w-xl mx-auto py-8 sm:py-12 text-center">
@@ -411,6 +568,12 @@ const TutorPage = () => {
                           <ReactMarkdown components={{ code: CodeBlock }}>
                             {msg.content}
                           </ReactMarkdown>
+                          {msg.id === streamingMsgId && (
+                            <span
+                              aria-hidden="true"
+                              className="inline-block w-2 h-4 ml-1 align-middle bg-indigo-400 rounded-xs animate-pulse"
+                            />
+                          )}
                         </div>
                       )}
                     </div>
@@ -419,8 +582,8 @@ const TutorPage = () => {
               })
             )}
 
-            {/* Loading typing indicator */}
-            {loading && (
+            {/* Loading typing indicator (shown only before first streamed word arrives) */}
+            {loading && !hasStreamText && (
               <div className="flex items-start gap-3 max-w-3xl mr-auto">
                 <div className="w-8 h-8 rounded-xl bg-purple-600/20 border border-purple-500/30 text-purple-300 flex items-center justify-center shrink-0">
                   <Bot className="w-4 h-4" />
@@ -470,14 +633,25 @@ const TutorPage = () => {
                 className="flex-1 bg-transparent border-0 text-white placeholder-slate-500 text-xs sm:text-sm resize-none focus:outline-none p-2 max-h-32 min-h-10"
               />
 
-              <button
-                type="button"
-                disabled={!inputMessage.trim() || loading}
-                onClick={() => handleSendMessage()}
-                className="p-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white disabled:opacity-40 shadow-md shadow-indigo-600/30 transition-all shrink-0"
-              >
-                <Send className="w-4 h-4" />
-              </button>
+              {streamingMsgId ? (
+                <button
+                  type="button"
+                  onClick={handleStopStreaming}
+                  title="Stop generating"
+                  className="p-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white shadow-md shadow-rose-600/30 transition-all shrink-0"
+                >
+                  <Square className="w-4 h-4 fill-current" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={!inputMessage.trim() || loading}
+                  onClick={() => handleSendMessage()}
+                  className="p-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white disabled:opacity-40 shadow-md shadow-indigo-600/30 transition-all shrink-0"
+                >
+                  <Send className="w-4 h-4" />
+                </button>
+              )}
             </div>
             <p className="text-[10px] text-slate-500 text-center mt-2">
               Shift + Enter for new line • Explanations calibrated for{" "}

@@ -1,7 +1,9 @@
+import json
 import uuid
 from datetime import datetime
 from typing import List, Optional
 from fastapi import APIRouter, HTTPException, status, Depends
+from fastapi.responses import StreamingResponse
 from app.database.connection import get_database
 from app.core.security import get_current_user_id
 from app.services.groq_service import groq_service
@@ -11,79 +13,66 @@ from app.models.tutor import (
 
 router = APIRouter(prefix="/api/tutor", tags=["AI Tutor"])
 
-@router.post("/chat", response_model=ChatResponse)
-def chat_with_tutor(payload: ChatRequest, user_id: str = Depends(get_current_user_id)):
-    """Send message to SkillGraph AI Assistant with multi-turn memory."""
+
+def _prepare_conversation(user_id: str, payload: ChatRequest):
+    """Load or initialize a tutor conversation and prepare LLM context."""
     db = get_database()
     conv_col = db["tutor_conversations"]
     now = datetime.utcnow()
 
     conversation_id = payload.conversation_id
-    is_new = False
-
     if not conversation_id:
         conversation_id = str(uuid.uuid4())
-        is_new = True
         conv_doc = None
     else:
         conv_doc = conv_col.find_one({"conversation_id": conversation_id, "user_id": user_id})
-        if not conv_doc:
-            is_new = True
 
-    # Build existing messages list
     messages_history = []
     if conv_doc and "messages" in conv_doc:
-        messages_history = conv_doc["messages"]
+        messages_history = list(conv_doc["messages"])
 
-    # User message
-    user_msg_id = str(uuid.uuid4())
     user_msg = {
-        "id": user_msg_id,
+        "id": str(uuid.uuid4()),
         "role": "user",
         "content": payload.message.strip(),
-        "timestamp": now
+        "timestamp": now,
     }
     messages_history.append(user_msg)
 
-    # Format history for LLM (roles 'user' and 'assistant')
-    llm_history = []
     # Send last 12 messages for rich context without overloading tokens
-    recent_context = messages_history[-12:]
-    for m in recent_context:
-        llm_history.append({
-            "role": m["role"],
-            "content": m["content"]
-        })
+    llm_history = [
+        {"role": m["role"], "content": m["content"]}
+        for m in messages_history[-12:]
+    ]
 
-    # Call Groq AI service
-    try:
-        reply_text = groq_service.generate_chat_reply(
-            history=llm_history,
-            student_proficiency=payload.proficiency_level or "Beginner",
-            topic_context=payload.topic_context
-        )
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"SkillGraph AI Assistant failed to generate response: {str(e)}"
-        )
+    title = conv_doc.get("title") if conv_doc else None
+    if not title:
+        clean_prompt = payload.message.strip().replace("\n", " ")
+        title = clean_prompt[:35] + ("..." if len(clean_prompt) > 35 else "")
 
-    assistant_msg_id = str(uuid.uuid4())
-    assistant_now = datetime.utcnow()
+    return conv_col, conversation_id, messages_history, llm_history, title, now
+
+
+def _save_conversation(
+    conv_col,
+    user_id: str,
+    conversation_id: str,
+    title: str,
+    proficiency_level: str,
+    messages_history: list,
+    reply_text: str,
+    created_at: datetime,
+    assistant_now: datetime,
+    assistant_msg_id: str,
+):
+    """Append assistant message and upsert conversation thread in MongoDB."""
     assistant_msg = {
         "id": assistant_msg_id,
         "role": "assistant",
         "content": reply_text,
-        "timestamp": assistant_now
+        "timestamp": assistant_now,
     }
-    messages_history.append(assistant_msg)
-
-    # Generate title if new conversation
-    title = conv_doc.get("title") if conv_doc else None
-    if not title:
-        # Generate concise 4-6 word title from first prompt
-        clean_prompt = payload.message.strip().replace("\n", " ")
-        title = clean_prompt[:35] + ("..." if len(clean_prompt) > 35 else "")
+    updated_messages = messages_history + [assistant_msg]
 
     conv_col.update_one(
         {"conversation_id": conversation_id, "user_id": user_id},
@@ -92,16 +81,52 @@ def chat_with_tutor(payload: ChatRequest, user_id: str = Depends(get_current_use
                 "user_id": user_id,
                 "conversation_id": conversation_id,
                 "title": title,
-                "proficiency_level": payload.proficiency_level or "Beginner",
-                "messages": messages_history,
+                "proficiency_level": proficiency_level,
+                "messages": updated_messages,
                 "last_message": reply_text[:120],
-                "updated_at": assistant_now
+                "updated_at": assistant_now,
             },
             "$setOnInsert": {
-                "created_at": now
-            }
+                "created_at": created_at,
+            },
         },
-        upsert=True
+        upsert=True,
+    )
+    return assistant_msg
+
+
+@router.post("/chat", response_model=ChatResponse)
+def chat_with_tutor(payload: ChatRequest, user_id: str = Depends(get_current_user_id)):
+    """Send message to SkillGraph AI Assistant with multi-turn memory."""
+    conv_col, conversation_id, messages_history, llm_history, title, now = _prepare_conversation(
+        user_id, payload
+    )
+
+    try:
+        reply_text = groq_service.generate_chat_reply(
+            history=llm_history,
+            student_proficiency=payload.proficiency_level or "Beginner",
+            topic_context=payload.topic_context,
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"SkillGraph AI Assistant failed to generate response: {str(e)}",
+        )
+
+    assistant_msg_id = str(uuid.uuid4())
+    assistant_now = datetime.utcnow()
+    _save_conversation(
+        conv_col=conv_col,
+        user_id=user_id,
+        conversation_id=conversation_id,
+        title=title,
+        proficiency_level=payload.proficiency_level or "Beginner",
+        messages_history=messages_history,
+        reply_text=reply_text,
+        created_at=now,
+        assistant_now=assistant_now,
+        assistant_msg_id=assistant_msg_id,
     )
 
     return ChatResponse(
@@ -111,8 +136,103 @@ def chat_with_tutor(payload: ChatRequest, user_id: str = Depends(get_current_use
             id=assistant_msg_id,
             role="assistant",
             content=reply_text,
-            timestamp=assistant_now
-        )
+            timestamp=assistant_now,
+        ),
+    )
+
+
+@router.post("/chat/stream")
+def chat_with_tutor_stream(payload: ChatRequest, user_id: str = Depends(get_current_user_id)):
+    """Stream AI Assistant response incrementally as Server-Sent Events (SSE)."""
+    conv_col, conversation_id, messages_history, llm_history, title, now = _prepare_conversation(
+        user_id, payload
+    )
+    assistant_msg_id = str(uuid.uuid4())
+    proficiency = payload.proficiency_level or "Beginner"
+
+    def sse_event(data: dict) -> str:
+        return f"data: {json.dumps(data)}\n\n"
+
+    def event_generator():
+        chunks = []
+        completed = False
+        try:
+            yield sse_event({
+                "type": "meta",
+                "conversation_id": conversation_id,
+                "title": title,
+                "assistant_message_id": assistant_msg_id,
+            })
+
+            for token in groq_service.stream_chat_reply(
+                history=llm_history,
+                student_proficiency=proficiency,
+                topic_context=payload.topic_context,
+            ):
+                chunks.append(token)
+                yield sse_event({"type": "token", "content": token})
+
+            reply_text = "".join(chunks)
+            if not reply_text:
+                yield sse_event({"type": "error", "detail": "AI returned an empty response."})
+                return
+
+            assistant_now = datetime.utcnow()
+            _save_conversation(
+                conv_col=conv_col,
+                user_id=user_id,
+                conversation_id=conversation_id,
+                title=title,
+                proficiency_level=proficiency,
+                messages_history=messages_history,
+                reply_text=reply_text,
+                created_at=now,
+                assistant_now=assistant_now,
+                assistant_msg_id=assistant_msg_id,
+            )
+            completed = True
+
+            yield sse_event({
+                "type": "done",
+                "conversation_id": conversation_id,
+                "title": title,
+                "message": {
+                    "id": assistant_msg_id,
+                    "role": "assistant",
+                    "content": reply_text,
+                    "timestamp": assistant_now.isoformat(),
+                },
+            })
+        except GeneratorExit:
+            # Persist partial reply if client aborted mid-stream
+            if not completed and chunks:
+                _save_conversation(
+                    conv_col=conv_col,
+                    user_id=user_id,
+                    conversation_id=conversation_id,
+                    title=title,
+                    proficiency_level=proficiency,
+                    messages_history=messages_history,
+                    reply_text="".join(chunks),
+                    created_at=now,
+                    assistant_now=datetime.utcnow(),
+                    assistant_msg_id=assistant_msg_id,
+                )
+            raise
+        except Exception as e:
+            yield sse_event({
+                "type": "error",
+                "detail": f"SkillGraph AI Assistant failed to generate response: {str(e)}",
+            })
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
     )
 
 @router.get("/history", response_model=List[ConversationSummary])

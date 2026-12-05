@@ -2,7 +2,7 @@ import os
 import json
 import re
 import logging
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Iterator
 import groq
 from json_repair import repair_json
 from app.core.config import settings
@@ -56,6 +56,42 @@ class GroqService:
                 last_error = e
 
         raise RuntimeError(f"All Groq models failed. Last error: {last_error}")
+
+    def _stream_llm_with_fallback(
+        self,
+        messages: List[Dict[str, str]],
+        temperature: float = 0.4,
+        max_tokens: int = 4096,
+    ) -> Iterator[str]:
+        """Stream tokens from Groq API with fallback if a model fails before yielding."""
+        client = self.get_client()
+        models_to_try = [self.primary_model] + [m for m in self.fallback_models if m != self.primary_model]
+
+        last_error = None
+        for model in models_to_try:
+            yielded_any = False
+            try:
+                stream = client.chat.completions.create(
+                    model=model,
+                    messages=messages,
+                    temperature=temperature,
+                    max_tokens=max_tokens,
+                    stream=True,
+                )
+                for chunk in stream:
+                    delta = chunk.choices[0].delta.content if chunk.choices else None
+                    if delta:
+                        yielded_any = True
+                        yield delta
+                if yielded_any:
+                    return
+            except Exception as e:
+                if yielded_any:
+                    raise
+                logger.warning(f"Groq streaming model {model} failed with error: {e}. Trying fallback if available...")
+                last_error = e
+
+        raise RuntimeError(f"All Groq models failed while streaming. Last error: {last_error}")
 
     def _parse_json(self, raw_text: str) -> Any:
         """Extract, repair, and parse JSON from LLM response safely."""
@@ -302,13 +338,13 @@ Format strictly as JSON:
     # ==========================================
     # 3. AI TUTOR CHATBOT
     # ==========================================
-    def generate_chat_reply(
+    def _build_tutor_messages(
         self,
         history: List[Dict[str, str]],
         student_proficiency: str = "Beginner",
         topic_context: Optional[str] = None
-    ) -> str:
-        """Generate pedagogical, engaging, multi-turn AI tutor response."""
+    ) -> List[Dict[str, str]]:
+        """Build system prompt and conversation history for AI tutor."""
         system_prompt = (
             "You are SkillGraph AI Assistant, a friendly, encouraging, and world-class technical mentor. "
             "You excel at explaining complex computer science, programming, system design, and software concepts "
@@ -324,10 +360,28 @@ Format strictly as JSON:
         if topic_context:
             system_prompt += f"\nCurrent active learning topic context: {topic_context}"
 
-        messages = [{"role": "system", "content": system_prompt}] + history
+        return [{"role": "system", "content": system_prompt}] + history
 
+    def generate_chat_reply(
+        self,
+        history: List[Dict[str, str]],
+        student_proficiency: str = "Beginner",
+        topic_context: Optional[str] = None
+    ) -> str:
+        """Generate pedagogical, engaging, multi-turn AI tutor response."""
+        messages = self._build_tutor_messages(history, student_proficiency, topic_context)
         reply = self._call_llm_with_fallback(messages, temperature=0.6, max_tokens=2048)
         return reply
+
+    def stream_chat_reply(
+        self,
+        history: List[Dict[str, str]],
+        student_proficiency: str = "Beginner",
+        topic_context: Optional[str] = None
+    ) -> Iterator[str]:
+        """Stream pedagogical, multi-turn AI tutor response chunks."""
+        messages = self._build_tutor_messages(history, student_proficiency, topic_context)
+        yield from self._stream_llm_with_fallback(messages, temperature=0.6, max_tokens=2048)
 
     # ==========================================
     # 4. QUIZ GENERATION
